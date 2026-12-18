@@ -1,0 +1,24 @@
+{
+  "name": "soul-engineering-skills",
+  "version": "1.0.0",
+  "description": "Composable, model-agnostic AI engineering skills & ITIL v4 / Zero-Trust Network / Bitcoin Cryptography playbooks for coding agents.",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "ai-agents",
+    "skills",
+    "itil-v4",
+    "network-engineering",
+    "cybersecurity",
+    "nist-sp-800-207",
+    "bitcoin-cryptography"
+  ],
+  "author": "Alain Rahal",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
