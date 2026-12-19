@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Parses YAML-like frontmatter (`name` and `description`) from a SKILL.md string.
+ * Parses YAML-like frontmatter (`name` and `description`) plus a hierarchical Markdown section AST.
+ * Ignores headings inside fenced code blocks (```) to avoid false section detection.
  * @param {string} markdown
  */
-export function parseSkillFrontmatter(markdown = '') {
+export function parseSkillDocument(markdown = '') {
   const match = String(markdown).match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) {
-    return { valid: false, name: '', description: '', body: '' };
+    return { valid: false, name: '', description: '', body: '', sections: [], h1: '' };
   }
 
   const headerLines = match[1].split(/\r?\n/);
@@ -25,9 +26,49 @@ export function parseSkillFrontmatter(markdown = '') {
   const name = fields.name || '';
   const description = fields.description || '';
   const body = match[2].trim();
-  const valid = /^[a-z0-9-]+$/.test(name) && description.length >= 20 && body.length >= 40;
 
-  return { valid, name, description, body };
+  const sections = [];
+  let h1 = '';
+  let currentSection = null;
+  let inCodeFence = false;
+
+  for (const rawLine of body.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) {
+      inCodeFence = !inCodeFence;
+      if (currentSection) currentSection.lines.push(rawLine);
+      continue;
+    }
+    if (!inCodeFence) {
+      const h1Match = trimmed.match(/^#\s+(.+)$/);
+      if (h1Match && !h1) {
+        h1 = h1Match[1].trim();
+        continue;
+      }
+      const h2Match = trimmed.match(/^##\s+(.+)$/);
+      if (h2Match) {
+        currentSection = { title: h2Match[1].trim(), lines: [] };
+        sections.push(currentSection);
+        continue;
+      }
+    }
+    if (currentSection && trimmed.length > 0) {
+      currentSection.lines.push(trimmed);
+    }
+  }
+
+  const hasValidSections = sections.length > 0 && sections.every((s) => s.lines.length > 0);
+  const valid = /^[a-z0-9-]+$/.test(name) && description.length >= 20 && body.length >= 40 && Boolean(h1) && hasValidSections;
+
+  return { valid, name, description, body, h1, sections };
+}
+
+/**
+ * Backward-compatible frontmatter parser backed by the hierarchical Markdown AST parser.
+ * @param {string} markdown
+ */
+export function parseSkillFrontmatter(markdown = '') {
+  return parseSkillDocument(markdown);
 }
 
 /**
@@ -47,15 +88,16 @@ export function listSkills(skillsRoot) {
   return entries.map((dir) => {
     const skillPath = path.join(resolved, dir.name, 'SKILL.md');
     if (!fs.existsSync(skillPath)) {
-      return { folder: dir.name, valid: false, name: dir.name, description: '', path: skillPath };
+      return { folder: dir.name, valid: false, name: dir.name, description: '', sectionCount: 0, path: skillPath };
     }
     const raw = fs.readFileSync(skillPath, 'utf8');
-    const parsed = parseSkillFrontmatter(raw);
+    const parsed = parseSkillDocument(raw);
     return {
       folder: dir.name,
       valid: parsed.valid && parsed.name === dir.name,
       name: parsed.name,
       description: parsed.description,
+      sectionCount: parsed.sections.length,
       path: skillPath
     };
   });
