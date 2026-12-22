@@ -117,3 +117,32 @@ export function validateAllSkills(skillsRoot) {
     skills
   };
 }
+
+
+/**
+ * Generates a schema-valid SKILL.md template ready for submission under skills/<name>/.
+ * @param {{ name: string, description: string, heading?: string, sections?: string[] }} options
+ * @returns {string}
+ */
+export function generateSkillTemplate({ name, description, heading, sections = ['Pre-Flight Checks', 'Execution Steps', 'Verification'] } = {}) {
+  const cleanName = String(name || '').trim().toLowerCase();
+  const cleanDesc = String(description || '').trim();
+  if (!/^[a-z0-9-]+$/.test(cleanName)) {
+    throw new RangeError(`Invalid skill name (use lowercase alphanumeric and hyphens): ${name}`);
+  }
+  if (cleanDesc.length < 25) {
+    throw new RangeError('Skill description must be at least 25 characters.');
+  }
+  const title = heading || cleanName.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join(' ');
+  const sectionBlocks = sections.map((s) => `## ${s}\n1. Document deterministic requirement here.`);
+  return [
+    '---',
+    `name: ${cleanName}`,
+    `description: ${cleanDesc}`,
+    '---',
+    '',
+    `# ${title}`,
+    '',
+    ...sectionBlocks
+  ].join('\n') + '\n';
+}
