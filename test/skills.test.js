@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parseSkillDocument, parseSkillFrontmatter, validateAllSkills } from '../src/index.js';
+import { generateSkillTemplate, parseSkillDocument, parseSkillFrontmatter, validateAllSkills } from '../src/index.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillsRoot = path.resolve(here, '..', 'skills');
@@ -71,4 +71,19 @@ test('cross-skill validation enforces unique names and descriptions across all s
     names.add(skill.name);
     descriptions.add(skill.description);
   }
+});
+
+
+test('generateSkillTemplate produces valid SKILL.md output and rejects invalid names', () => {
+  const tpl = generateSkillTemplate({
+    name: 'bgp-rpki-validation',
+    description: 'Validate BGP origin authentication using RPKI ROA tables before cutover.'
+  });
+  const parsed = parseSkillDocument(tpl);
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.name, 'bgp-rpki-validation');
+  assert.equal(parsed.sections.length, 3);
+
+  assert.throws(() => generateSkillTemplate({ name: 'Bad Name!', description: 'Valid description length here.' }), RangeError);
+  assert.throws(() => generateSkillTemplate({ name: 'ok-name', description: 'Too short' }), RangeError);
 });
