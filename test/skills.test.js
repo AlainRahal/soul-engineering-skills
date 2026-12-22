@@ -87,3 +87,14 @@ test('generateSkillTemplate produces valid SKILL.md output and rejects invalid n
   assert.throws(() => generateSkillTemplate({ name: 'Bad Name!', description: 'Valid description length here.' }), RangeError);
   assert.throws(() => generateSkillTemplate({ name: 'ok-name', description: 'Too short' }), RangeError);
 });
+
+test('CLI root entrypoint scaffolds valid SKILL.md templates', () => {
+  const out = execFileSync(
+    process.execPath,
+    [rootCli, 'scaffold', 'ospf-bfd-triage', 'Verify OSPF neighbor adjacency and BFD timer alignment before failover.'],
+    { encoding: 'utf8' }
+  );
+  const parsed = parseSkillDocument(out);
+  assert.equal(parsed.valid, true);
+  assert.equal(parsed.name, 'ospf-bfd-triage');
+});
